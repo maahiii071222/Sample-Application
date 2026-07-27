@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR Console</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --accent-1: #667eea;
+    --accent-2: #764ba2;
+    --bg: #f4f5f9;
+    --sidebar-bg: #201f2e;
+    --sidebar-fg: #c9c8d8;
+    --sidebar-active: #ffffff;
+    --card-bg: #ffffff;
+    --border: #e4e4ee;
+    --text: #2d2d3a;
+    --muted: #8a8a9a;
+    --danger: #d64545;
+    --earning: #2e9e6c;
+    --deduction: #d64545;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: 60px 1fr 48px;
+    grid-template-areas:
+      "header header"
+      "sidebar main"
+      "footer footer";
+  }
+
+  header.app-header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+    color: #fff;
+  }
+
+  header.app-header .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  header.app-header .brand .logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+
+  header.app-header .user {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  nav.sidebar {
+    grid-area: sidebar;
+    background: var(--sidebar-bg);
+    padding: 20px 0;
+  }
+
+  nav.sidebar ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav.sidebar li + li { margin-top: 4px; }
+
+  nav.sidebar button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 24px;
+    color: var(--sidebar-fg);
+    font-size: 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+  }
+
+  nav.sidebar button:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--sidebar-active);
+  }
+
+  nav.sidebar button.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--sidebar-active);
+    border-left-color: var(--accent-1);
+  }
+
+  main.content {
+    grid-area: main;
+    padding: 28px 32px;
+    overflow-y: auto;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page h2 { margin: 0 0 6px; font-size: 20px; }
+
+  .page p.lead {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(30, 30, 60, 0.04);
+  }
+
+  .card + .card { margin-top: 16px; }
+
+  button.primary, button.secondary, button.danger-link {
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+  }
+
+  button.primary {
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+    transition: transform 0.15s ease;
+    box-shadow: 0 6px 14px rgba(118, 75, 162, 0.25);
+  }
+  button.primary:hover { transform: translateY(-2px); }
+  button.primary:active { transform: translateY(0); }
+  button.primary:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+  button.secondary {
+    background: #eef0fb;
+    color: var(--accent-2);
+  }
+  button.secondary:hover { background: #e2e5fa; }
+
+  button.icon-btn {
+    all: unset;
+    cursor: pointer;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  button.icon-btn.edit { color: var(--accent-2); }
+  button.icon-btn.edit:hover { background: #eef0fb; }
+  button.icon-btn.delete { color: var(--danger); }
+  button.icon-btn.delete:hover { background: #fdeaea; }
+
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    flex: 1;
+    min-width: 140px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .stat .value { font-size: 24px; font-weight: 700; }
+  .stat .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar .filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  select, input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="number"] {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text);
+  }
+
+  select:focus, input:focus { outline: 2px solid var(--accent-1); outline-offset: 1px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  table th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+
+  table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  table tr:last-child td { border-bottom: none; }
+
+  table td.actions { white-space: nowrap; text-align: right; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge.active { background: #e5f6ec; color: var(--earning); }
+  .badge.inactive { background: #f2f2f6; color: var(--muted); }
+  .badge.configured { background: #e5f6ec; color: var(--earning); }
+  .badge.pending { background: #fdf3e2; color: #b8791a; }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .field { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field select, .field input { width: 100%; }
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; }
+
+  .form-error {
+    color: var(--danger);
+    font-size: 12px;
+    margin: -6px 0 12px;
+    min-height: 14px;
+  }
+
+  /* modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 18, 35, 0.45);
+    align-items: flex-start;
+    justify-content: center;
+    padding: 48px 16px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(20, 18, 35, 0.3);
+  }
+  .modal.wide { max-width: 780px; }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .modal-header h3 { margin: 0; font-size: 17px; }
+  .modal-header button {
+    all: unset;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--muted);
+    line-height: 1;
+    padding: 4px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  /* salary builder */
+  .comp-table th, .comp-table td { padding: 6px; }
+  .comp-table input, .comp-table select { font-size: 12px; padding: 6px 8px; }
+  .comp-table .name-col { min-width: 150px; }
+  .comp-table .num-col { width: 100px; }
+  .comp-table .computed-col { width: 100px; text-align: right; font-variant-numeric: tabular-nums; }
+  .comp-table .type-earning td.computed-col { color: var(--earning); }
+  .comp-table .type-deduction td.computed-col { color: var(--deduction); }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .summary-grid .box {
+    background: #f7f7fc;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .summary-grid .box .value { font-size: 17px; font-weight: 700; }
+  .summary-grid .box .label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .summary-grid .box.net .value { color: var(--accent-2); }
+
+  footer.app-footer {
+    grid-area: footer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    background: var(--card-bg);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: none;
+  }
+  .toast.error { background: var(--danger); }
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="logo">H</span> HR Console</div>
+    <div class="user">Signed in as admin</div>
+  </header>
+
+  <nav class="sidebar">
+    <ul>
+      <li><button class="nav-link active" data-page="dashboard">Dashboard</button></li>
+      <li><button class="nav-link" data-page="organizations">Organizations</button></li>
+      <li><button class="nav-link" data-page="departments">Departments</button></li>
+      <li><button class="nav-link" data-page="roles">Roles</button></li>
+      <li><button class="nav-link" data-page="employees">Employees</button></li>
+      <li><button class="nav-link" data-page="salary">Salary Structure</button></li>
+      <li><button class="nav-link" data-page="about">About</button></li>
+    </ul>
+  </nav>
+
+  <main class="content">
+    <section id="page-dashboard" class="page active">
+      <h2>Dashboard</h2>
+      <p class="lead">Overview of your organization, headcount and payroll.</p>
+
+      <div class="stats-row">
+        <div class="stat"><div class="value" id="statOrgs">-</div><div class="label">Organizations</div></div>
+        <div class="stat"><div class="value" id="statDepts">-</div><div class="label">Departments</div></div>
+        <div class="stat"><div class="value" id="statRoles">-</div><div class="label">Roles</div></div>
+        <div class="stat"><div class="value" id="statEmployees">-</div><div class="label">Active Employees</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="value" id="statConfigured">-</div><div class="label">Salary Structures Configured</div></div>
+        <div class="stat"><div class="value" id="statPayroll">-</div><div class="label">Total Monthly Payroll (Net)</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Getting Started</h3>
+        <p class="lead" style="margin-bottom:0;">Use <strong>Organizations</strong> to create a company, add <strong>Departments</strong> and <strong>Roles</strong> under it, then add <strong>Employees</strong> and configure their <strong>Salary Structure</strong>.</p>
+      </div>
+    </section>
+
+    <section id="page-organizations" class="page">
+      <h2>Organizations</h2>
+      <p class="lead">Top-level companies or business units.</p>
+      <div class="card">
+        <div class="toolbar">
+          <strong>All organizations</strong>
+          <button class="primary" onclick="openOrgModal()">Add Organization</button>
+        </div>
+        <div id="orgTableWrap">Loading...</div>
+      </div>
+    </section>
+
+    <section id="page-departments" class="page">
+      <h2>Departments</h2>
+      <p class="lead">Departments belong to an organization.</p>
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <label style="font-size:12px;color:var(--muted);">Organization</label>
+            <select id="deptOrgFilter" onchange="onDeptFilterChange()"></select>
+          </div>
+          <button class="primary" onclick="openDeptModal()">Add Department</button>
+        </div>
+        <div id="deptTableWrap">Loading...</div>
+      </div>
+    </section>
+
+    <section id="page-roles" class="page">
+      <h2>Roles</h2>
+      <p class="lead">Job roles/titles defined within an organization.</p>
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <label style="font-size:12px;color:var(--muted);">Organization</label>
+            <select id="roleOrgFilter" onchange="onRoleFilterChange()"></select>
+          </div>
+          <button class="primary" onclick="openRoleModal()">Add Role</button>
+        </div>
+        <div id="roleTableWrap">Loading...</div>
+      </div>
+    </section>
+
+    <section id="page-employees" class="page">
+      <h2>Employees</h2>
+      <p class="lead">People, assigned to an organization, department and role.</p>
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <label style="font-size:12px;color:var(--muted);">Organization</label>
+            <select id="empOrgFilter" onchange="onEmpFilterChange()"></select>
+          </div>
+          <button class="primary" onclick="openEmpModal()">Add Employee</button>
+        </div>
+        <div id="empTableWrap">Loading...</div>
+      </div>
+    </section>
+
+    <section id="page-salary" class="page">
+      <h2>Salary Structure</h2>
+      <p class="lead">Configure flexible earning &amp; deduction components per employee.</p>
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <label style="font-size:12px;color:var(--muted);">Organization</label>
+            <select id="salaryOrgFilter" onchange="onSalaryFilterChange()"></select>
+          </div>
+        </div>
+        <div id="salaryTableWrap">Loading...</div>
+      </div>
+    </section>
+
+    <section id="page-about" class="page">
+      <h2>About</h2>
+      <p class="lead">Architecture behind this HR console.</p>
+      <div class="card">
+        <h3 style="margin-top:0;">What is this?</h3>
+        <p>HR Console manages organizations, departments, roles, employees and flexible per-employee
+        salary structures, backed by a real PostgreSQL database.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Architecture</h3>
+        <p><strong>frontend</strong> — nginx serving this static HTML/JS page on port 8080.</p>
+        <p><strong>backend</strong> — Express API on port 5050, backed by PostgreSQL. Exposes
+        <code>/api/organizations</code>, <code>/api/departments</code>, <code>/api/roles</code>,
+        <code>/api/employees</code> and <code>/api/salary-structures</code>.</p>
+        <p><strong>salary structure</strong> — each employee has an annual CTC and a list of
+        components (earnings/deductions), each either a fixed monthly amount or a percentage of
+        CTC, Basic, or Gross. Gross/Net pay is computed server-side from those rules.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">&copy; 2026 HR Console</footer>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalRoot"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:5050';
+
+    const state = {
+      organizations: [],
+      departments: [],
+      roles: [],
+      employees: [],
+      salaryOrgFilter: '',
+      deptOrgFilter: '',
+      roleOrgFilter: '',
+      empOrgFilter: '',
+    };
+
+    // ---------- helpers ----------
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function formatMoney(n) {
+      const num = Number(n) || 0;
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+    }
+
+    function formatDate(d) {
+      if (!d) return '—';
+      return new Date(d).toLocaleDateString();
+    }
+
+    function showToast(message, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.className = 'toast' + (isError ? ' error' : '');
+      el.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    async function api(path, options) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* no body */ }
+      if (!res.ok) {
+        throw new Error((data && data.error) || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.getElementById('modalRoot').innerHTML = '';
+    }
+
+    function openModal(html, wide) {
+      document.getElementById('modalRoot').className = 'modal' + (wide ? ' wide' : '');
+      document.getElementById('modalRoot').innerHTML = html;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    async function confirmDelete(message) {
+      return window.confirm(message);
+    }
+
+    // ---------- nav ----------
+
+    document.querySelectorAll('.nav-link').forEach((btn) => {
+      btn.addEventListener('click', () => showPage(btn.dataset.page));
+    });
+
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach((el) => el.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach((el) => el.classList.remove('active'));
+      document.getElementById(`page-${name}`).classList.add('active');
+      document.querySelector(`.nav-link[data-page="${name}"]`).classList.add('active');
+      if (name === 'dashboard') loadDashboard();
+      if (name === 'organizations') loadOrganizations();
+      if (name === 'departments') loadDepartments();
+      if (name === 'roles') loadRoles();
+      if (name === 'employees') loadEmployees();
+      if (name === 'salary') loadSalaryPage();
+    }
+
+    function orgOptions(selected, includeAll) {
+      let html = includeAll ? `<option value="">All organizations</option>` : `<option value="">Select organization…</option>`;
+      html += state.organizations
+        .map((o) => `<option value="${o.id}" ${String(o.id) === String(selected) ? 'selected' : ''}>${escapeHtml(o.name)}</option>`)
+        .join('');
+      return html;
+    }
+
+    async function ensureOrganizations() {
+      if (!state.organizations.length) {
+        const data = await api('/api/organizations');
+        state.organizations = data.items;
+      }
+    }
+
+    // ---------- dashboard ----------
+
+    async function loadDashboard() {
+      try {
+        const [stats, salaryOverview] = await Promise.all([
+          api('/api/dashboard/stats'),
+          api('/api/salary-structures'),
+        ]);
+        document.getElementById('statOrgs').textContent = stats.organizations;
+        document.getElementById('statDepts').textContent = stats.departments;
+        document.getElementById('statRoles').textContent = stats.roles;
+        document.getElementById('statEmployees').textContent = stats.activeEmployees;
+        document.getElementById('statConfigured').textContent = stats.salaryStructures;
+        const totalNet = salaryOverview.items
+          .filter((i) => i.hasStructure)
+          .reduce((sum, i) => sum + i.netMonthly, 0);
+        document.getElementById('statPayroll').textContent = formatMoney(totalNet);
+      } catch (err) {
+        showToast('Failed to load dashboard: ' + err.message, true);
+      }
+    }
+
+    // ---------- organizations ----------
+
+    async function loadOrganizations() {
+      const wrap = document.getElementById('orgTableWrap');
+      try {
+        const data = await api('/api/organizations');
+        state.organizations = data.items;
+        if (!data.items.length) {
+          wrap.innerHTML = `<div class="empty-state">No organizations yet. Click "Add Organization" to create one.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>Name</th><th>Description</th><th>Departments</th><th>Roles</th><th>Employees</th><th></th></tr></thead>
+            <tbody>
+              ${data.items.map((o) => `
+                <tr>
+                  <td><strong>${escapeHtml(o.name)}</strong></td>
+                  <td>${escapeHtml(o.description || '—')}</td>
+                  <td>${o.department_count}</td>
+                  <td>${o.role_count}</td>
+                  <td>${o.employee_count}</td>
+                  <td class="actions">
+                    <button class="icon-btn edit" onclick="openOrgModal(${o.id})">Edit</button>
+                    <button class="icon-btn delete" onclick="deleteOrg(${o.id})">Delete</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty-state">Failed to load organizations: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function openOrgModal(id) {
+      const org = id ? state.organizations.find((o) => o.id === id) : null;
+      openModal(`
+        <div class="modal-header">
+          <h3>${org ? 'Edit Organization' : 'Add Organization'}</h3>
+          <button onclick="closeModal()">&times;</button>
+        </div>
+        <div class="form-error" id="orgFormError"></div>
+        <div class="field">
+          <label>Name</label>
+          <input type="text" id="orgName" value="${org ? escapeHtml(org.name) : ''}" placeholder="e.g. Acme Corporation">
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <input type="text" id="orgDescription" value="${org ? escapeHtml(org.description || '') : ''}" placeholder="Optional">
+        </div>
+        <div class="modal-actions">
+          <button class="secondary" onclick="closeModal()">Cancel</button>
+          <button class="primary" onclick="saveOrg(${org ? org.id : 'null'})">Save</button>
+        </div>
+      `);
+    }
+
+    async function saveOrg(id) {
+      const name = document.getElementById('orgName').value.trim();
+      const description = document.getElementById('orgDescription').value.trim();
+      const errorEl = document.getElementById('orgFormError');
+      if (!name) { errorEl.textContent = 'Name is required.'; return; }
+      try {
+        if (id) {
+          await api(`/api/organizations/${id}`, { method: 'PUT', body: JSON.stringify({ name, description }) });
+        } else {
+          await api('/api/organizations', { method: 'POST', body: JSON.stringify({ name, description }) });
+        }
+        state.organizations = [];
+        closeModal();
+        showToast('Organization saved.');
+        loadOrganizations();
+      } catch (err) {
+        errorEl.textContent = err.message;
+      }
+    }
+
+    async function deleteOrg(id) {
+      const org = state.organizations.find((o) => o.id === id);
+      if (!(await confirmDelete(`Delete organization "${org ? org.name : ''}"? This also removes its departments, roles and employees.`))) return;
+      try {
+        await api(`/api/organizations/${id}`, { method: 'DELETE' });
+        state.organizations = [];
+        showToast('Organization deleted.');
+        loadOrganizations();
+      } catch (err) {
+        showToast('Failed to delete: ' + err.message, true);
+      }
+    }
+
+    // ---------- departments ----------
+
+    async function loadDepartments() {
+      await ensureOrganizations();
+      const filterEl = document.getElementById('deptOrgFilter');
+      filterEl.innerHTML = orgOptions(state.deptOrgFilter, true);
+      const wrap = document.getElementById('deptTableWrap');
+      try {
+        const query = state.deptOrgFilter ? `?organization_id=${state.deptOrgFilter}` : '';
+        const data = await api(`/api/departments${query}`);
+        state.departments = data.items;
+        if (!data.items.length) {
+          wrap.innerHTML = `<div class="empty-state">No departments yet. Click "Add Department" to create one.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>Name</th><th>Organization</th><th>Employees</th><th></th></tr></thead>
+            <tbody>
+              ${data.items.map((d) => `
+                <tr>
+                  <td><strong>${escapeHtml(d.name)}</strong></td>
+                  <td>${escapeHtml(d.organization_name)}</td>
+                  <td>${d.employee_count}</td>
+                  <td class="actions">
+                    <button class="icon-btn edit" onclick="openDeptModal(${d.id})">Edit</button>
+                    <button class="icon-btn delete" onclick="deleteDept(${d.id})">Delete</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty-state">Failed to load departments: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function onDeptFilterChange() {
+      state.deptOrgFilter = document.getElementById('deptOrgFilter').value;
+      loadDepartments();
+    }
+
+    function openDeptModal(id) {
+      const dept = id ? state.departments.find((d) => d.id === id) : null;
+      openModal(`
+        <div class="modal-header">
+          <h3>${dept ? 'Edit Department' : 'Add Department'}</h3>
+          <button onclick="closeModal()">&times;</button>
+        </div>
+        <div class="form-error" id="deptFormError"></div>
+        <div class="field">
+          <label>Organization</label>
+          <select id="deptOrgSelect" ${dept ? 'disabled' : ''}>${orgOptions(dept ? dept.organization_id : state.deptOrgFilter, false)}</select>
+        </div>
+        <div class="field">
+          <label>Name</label>
+          <input type="text" id="deptName" value="${dept ? escapeHtml(dept.name) : ''}" placeholder="e.g. Engineering">
+        </div>
+        <div class="modal-actions">
+          <button class="secondary" onclick="closeModal()">Cancel</button>
+          <button class="primary" onclick="saveDept(${dept ? dept.id : 'null'})">Save</button>
+        </div>
+      `);
+    }
+
+    async function saveDept(id) {
+      const organization_id = document.getElementById('deptOrgSelect').value;
+      const name = document.getElementById('deptName').value.trim();
+      const errorEl = document.getElementById('deptFormError');
+      if (!organization_id) { errorEl.textContent = 'Organization is required.'; return; }
+      if (!name) { errorEl.textContent = 'Name is required.'; return; }
+      try {
+        if (id) {
+          await api(`/api/departments/${id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+        } else {
+          await api('/api/departments', { method: 'POST', body: JSON.stringify({ organization_id, name }) });
+        }
+        closeModal();
+        showToast('Department saved.');
+        loadDepartments();
+      } catch (err) {
+        errorEl.textContent = err.message;
+      }
+    }
+
+    async function deleteDept(id) {
+      const dept = state.departments.find((d) => d.id === id);
+      if (!(await confirmDelete(`Delete department "${dept ? dept.name : ''}"?`))) return;
+      try {
+        await api(`/api/departments/${id}`, { method: 'DELETE' });
+        showToast('Department deleted.');
+        loadDepartments();
+      } catch (err) {
+        showToast('Failed to delete: ' + err.message, true);
+      }
+    }
+
+    // ---------- roles ----------
+
+    async function loadRoles() {
+      await ensureOrganizations();
+      const filterEl = document.getElementById('roleOrgFilter');
+      filterEl.innerHTML = orgOptions(state.roleOrgFilter, true);
+      const wrap = document.getElementById('roleTableWrap');
+      try {
+        const query = state.roleOrgFilter ? `?organization_id=${state.roleOrgFilter}` : '';
+        const data = await api(`/api/roles${query}`);
+        state.roles = data.items;
+        if (!data.items.length) {
+          wrap.innerHTML = `<div class="empty-state">No roles yet. Click "Add Role" to create one.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>Title</th><th>Organization</th><th>Employees</th><th></th></tr></thead>
+            <tbody>
+              ${data.items.map((r) => `
+                <tr>
+                  <td><strong>${escapeHtml(r.title)}</strong></td>
+                  <td>${escapeHtml(r.organization_name)}</td>
+                  <td>${r.employee_count}</td>
+                  <td class="actions">
+                    <button class="icon-btn edit" onclick="openRoleModal(${r.id})">Edit</button>
+                    <button class="icon-btn delete" onclick="deleteRole(${r.id})">Delete</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty-state">Failed to load roles: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function onRoleFilterChange() {
+      state.roleOrgFilter = document.getElementById('roleOrgFilter').value;
+      loadRoles();
+    }
+
+    function openRoleModal(id) {
+      const role = id ? state.roles.find((r) => r.id === id) : null;
+      openModal(`
+        <div class="modal-header">
+          <h3>${role ? 'Edit Role' : 'Add Role'}</h3>
+          <button onclick="closeModal()">&times;</button>
+        </div>
+        <div class="form-error" id="roleFormError"></div>
+        <div class="field">
+          <label>Organization</label>
+          <select id="roleOrgSelect" ${role ? 'disabled' : ''}>${orgOptions(role ? role.organization_id : state.roleOrgFilter, false)}</select>
+        </div>
+        <div class="field">
+          <label>Title</label>
+          <input type="text" id="roleTitle" value="${role ? escapeHtml(role.title) : ''}" placeholder="e.g. Software Engineer">
+        </div>
+        <div class="modal-actions">
+          <button class="secondary" onclick="closeModal()">Cancel</button>
+          <button class="primary" onclick="saveRole(${role ? role.id : 'null'})">Save</button>
+        </div>
+      `);
+    }
+
+    async function saveRole(id) {
+      const organization_id = document.getElementById('roleOrgSelect').value;
+      const title = document.getElementById('roleTitle').value.trim();
+      const errorEl = document.getElementById('roleFormError');
+      if (!organization_id) { errorEl.textContent = 'Organization is required.'; return; }
+      if (!title) { errorEl.textContent = 'Title is required.'; return; }
+      try {
+        if (id) {
+          await api(`/api/roles/${id}`, { method: 'PUT', body: JSON.stringify({ title }) });
+        } else {
+          await api('/api/roles', { method: 'POST', body: JSON.stringify({ organization_id, title }) });
+        }
+        closeModal();
+        showToast('Role saved.');
+        loadRoles();
+      } catch (err) {
+        errorEl.textContent = err.message;
+      }
+    }
+
+    async function deleteRole(id) {
+      const role = state.roles.find((r) => r.id === id);
+      if (!(await confirmDelete(`Delete role "${role ? role.title : ''}"?`))) return;
+      try {
+        await api(`/api/roles/${id}`, { method: 'DELETE' });
+        showToast('Role deleted.');
+        loadRoles();
+      } catch (err) {
+        showToast('Failed to delete: ' + err.message, true);
+      }
+    }
+
+    // ---------- employees ----------
+
+    async function loadEmployees() {
+      await ensureOrganizations();
+      const filterEl = document.getElementById('empOrgFilter');
+      filterEl.innerHTML = orgOptions(state.empOrgFilter, true);
+      const wrap = document.getElementById('empTableWrap');
+      try {
+        const query = state.empOrgFilter ? `?organization_id=${state.empOrgFilter}` : '';
+        const data = await api(`/api/employees${query}`);
+        state.employees = data.items;
+        if (!data.items.length) {
+          wrap.innerHTML = `<div class="empty-state">No employees yet. Click "Add Employee" to create one.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Organization</th><th>Department</th><th>Role</th><th>Status</th><th>Salary</th><th></th></tr></thead>
+            <tbody>
+              ${data.items.map((e) => `
+                <tr>
+                  <td><strong>${escapeHtml(e.name)}</strong></td>
+                  <td>${escapeHtml(e.email)}</td>
+                  <td>${escapeHtml(e.organization_name)}</td>
+                  <td>${escapeHtml(e.department_name || '—')}</td>
+                  <td>${escapeHtml(e.role_title || '—')}</td>
+                  <td><span class="badge ${e.status === 'active' ? 'active' : 'inactive'}">${escapeHtml(e.status)}</span></td>
+                  <td><span class="badge ${e.has_salary_structure ? 'configured' : 'pending'}">${e.has_salary_structure ? 'Configured' : 'Pending'}</span></td>
+                  <td class="actions">
+                    <button class="icon-btn edit" onclick="openEmpModal(${e.id})">Edit</button>
+                    <button class="icon-btn delete" onclick="deleteEmp(${e.id})">Delete</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty-state">Failed to load employees: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function onEmpFilterChange() {
+      state.empOrgFilter = document.getElementById('empOrgFilter').value;
+      loadEmployees();
+    }
+
+    async function deptRoleOptionsForOrg(orgId, selectedDept, selectedRole) {
+      const [depts, roles] = await Promise.all([
+        api(`/api/departments${orgId ? `?organization_id=${orgId}` : ''}`),
+        api(`/api/roles${orgId ? `?organization_id=${orgId}` : ''}`),
+      ]);
+      const deptOptions = `<option value="">No department</option>` + depts.items
+        .map((d) => `<option value="${d.id}" ${String(d.id) === String(selectedDept) ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('');
+      const roleOptions = `<option value="">No role</option>` + roles.items
+        .map((r) => `<option value="${r.id}" ${String(r.id) === String(selectedRole) ? 'selected' : ''}>${escapeHtml(r.title)}</option>`).join('');
+      document.getElementById('empDeptSelect').innerHTML = deptOptions;
+      document.getElementById('empRoleSelect').innerHTML = roleOptions;
+    }
+
+    async function openEmpModal(id) {
+      await ensureOrganizations();
+      const emp = id ? state.employees.find((e) => e.id === id) : null;
+      openModal(`
+        <div class="modal-header">
+          <h3>${emp ? 'Edit Employee' : 'Add Employee'}</h3>
+          <button onclick="closeModal()">&times;</button>
+        </div>
+        <div class="form-error" id="empFormError"></div>
+        <div class="field-row">
+          <div class="field">
+            <label>Organization</label>
+            <select id="empOrgSelect" onchange="onEmpOrgChangeInModal()">${orgOptions(emp ? emp.organization_id : state.empOrgFilter, false)}</select>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="empStatus">
+              <option value="active" ${!emp || emp.status === 'active' ? 'selected' : ''}>Active</option>
+              <option value="inactive" ${emp && emp.status === 'inactive' ? 'selected' : ''}>Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="empName" value="${emp ? escapeHtml(emp.name) : ''}" placeholder="e.g. Jordan Rivera">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="empEmail" value="${emp ? escapeHtml(emp.email) : ''}" placeholder="name@company.com">
+          </div>
+          <div class="field">
+            <label>Phone</label>
+            <input type="tel" id="empPhone" value="${emp ? escapeHtml(emp.phone || '') : ''}" placeholder="Optional">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Department</label>
+            <select id="empDeptSelect"><option value="">Loading…</option></select>
+          </div>
+          <div class="field">
+            <label>Role</label>
+            <select id="empRoleSelect"><option value="">Loading…</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Date of Joining</label>
+          <input type="date" id="empJoined" value="${emp && emp.date_of_joining ? emp.date_of_joining.substring(0, 10) : ''}">
+        </div>
+        <div class="modal-actions">
+          <button class="secondary" onclick="closeModal()">Cancel</button>
+          <button class="primary" onclick="saveEmp(${emp ? emp.id : 'null'})">Save</button>
+        </div>
+      `);
+      const initialOrg = document.getElementById('empOrgSelect').value;
+      await deptRoleOptionsForOrg(initialOrg, emp ? emp.department_id : '', emp ? emp.role_id : '');
+    }
+
+    async function onEmpOrgChangeInModal() {
+      const orgId = document.getElementById('empOrgSelect').value;
+      await deptRoleOptionsForOrg(orgId, '', '');
+    }
+
+    async function saveEmp(id) {
+      const organization_id = document.getElementById('empOrgSelect').value;
+      const name = document.getElementById('empName').value.trim();
+      const email = document.getElementById('empEmail').value.trim();
+      const phone = document.getElementById('empPhone').value.trim();
+      const department_id = document.getElementById('empDeptSelect').value || null;
+      const role_id = document.getElementById('empRoleSelect').value || null;
+      const date_of_joining = document.getElementById('empJoined').value || null;
+      const status = document.getElementById('empStatus').value;
+      const errorEl = document.getElementById('empFormError');
+      if (!organization_id) { errorEl.textContent = 'Organization is required.'; return; }
+      if (!name) { errorEl.textContent = 'Name is required.'; return; }
+      if (!email) { errorEl.textContent = 'Email is required.'; return; }
+      const payload = { organization_id, department_id, role_id, name, email, phone, date_of_joining, status };
+      try {
+        if (id) {
+          await api(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        } else {
+          await api('/api/employees', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        closeModal();
+        showToast('Employee saved.');
+        loadEmployees();
+      } catch (err) {
+        errorEl.textContent = err.message;
+      }
+    }
+
+    async function deleteEmp(id) {
+      const emp = state.employees.find((e) => e.id === id);
+      if (!(await confirmDelete(`Delete employee "${emp ? emp.name : ''}"? This also removes their salary structure.`))) return;
+      try {
+        await api(`/api/employees/${id}`, { method: 'DELETE' });
+        showToast('Employee deleted.');
+        loadEmployees();
+      } catch (err) {
+        showToast('Failed to delete: ' + err.message, true);
+      }
+    }
+
+    // ---------- salary structure ----------
+
+    const CALC_TYPES = [
+      { value: 'fixed', label: 'Fixed ₹/month' },
+      { value: 'percent_of_ctc', label: '% of CTC' },
+      { value: 'percent_of_basic', label: '% of Basic' },
+      { value: 'percent_of_gross', label: '% of Gross' },
+    ];
+
+    // Mirrors backend salaryCalc.js for instant client-side preview.
+    function computeSalaryClient(ctcAnnual, components) {
+      const ctc = Number(ctcAnnual) || 0;
+      const ctcMonthly = ctc / 12;
+      const resolved = components.map((c) => ({ ...c, computedMonthly: 0 }));
+      let basicMonthly = 0;
+      for (const c of resolved) {
+        if (c.calculation_type === 'fixed') c.computedMonthly = Number(c.value) || 0;
+        else if (c.calculation_type === 'percent_of_ctc') c.computedMonthly = (ctcMonthly * (Number(c.value) || 0)) / 100;
+        if (c.is_basic) basicMonthly = c.computedMonthly;
+      }
+      for (const c of resolved) {
+        if (c.calculation_type === 'percent_of_basic') c.computedMonthly = (basicMonthly * (Number(c.value) || 0)) / 100;
+      }
+      const grossMonthly = resolved.filter((c) => c.component_type === 'earning').reduce((s, c) => s + c.computedMonthly, 0);
+      for (const c of resolved) {
+        if (c.calculation_type === 'percent_of_gross') c.computedMonthly = (grossMonthly * (Number(c.value) || 0)) / 100;
+      }
+      const totalDeductionsMonthly = resolved.filter((c) => c.component_type === 'deduction').reduce((s, c) => s + c.computedMonthly, 0);
+      const netMonthly = grossMonthly - totalDeductionsMonthly;
+      return { components: resolved, grossMonthly, totalDeductionsMonthly, netMonthly, netAnnual: netMonthly * 12 };
+    }
+
+    async function loadSalaryPage() {
+      await ensureOrganizations();
+      const filterEl = document.getElementById('salaryOrgFilter');
+      filterEl.innerHTML = orgOptions(state.salaryOrgFilter, true);
+      const wrap = document.getElementById('salaryTableWrap');
+      try {
+        const query = state.salaryOrgFilter ? `?organization_id=${state.salaryOrgFilter}` : '';
+        const data = await api(`/api/salary-structures${query}`);
+        if (!data.items.length) {
+          wrap.innerHTML = `<div class="empty-state">No employees yet. Add employees first.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>Employee</th><th>Department</th><th>Role</th><th>CTC (Annual)</th><th>Gross (Monthly)</th><th>Net (Monthly)</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              ${data.items.map((i) => `
+                <tr>
+                  <td><strong>${escapeHtml(i.employee.name)}</strong><br><span style="color:var(--muted);font-size:11px;">${escapeHtml(i.employee.organization_name)}</span></td>
+                  <td>${escapeHtml(i.employee.department_name || '—')}</td>
+                  <td>${escapeHtml(i.employee.role_title || '—')}</td>
+                  <td>${i.hasStructure ? formatMoney(i.ctcAnnual) : '—'}</td>
+                  <td>${i.hasStructure ? formatMoney(i.grossMonthly) : '—'}</td>
+                  <td>${i.hasStructure ? formatMoney(i.netMonthly) : '—'}</td>
+                  <td><span class="badge ${i.hasStructure ? 'configured' : 'pending'}">${i.hasStructure ? 'Configured' : 'Not configured'}</span></td>
+                  <td class="actions">
+                    <button class="icon-btn edit" onclick="openSalaryModal(${i.employee.id})">${i.hasStructure ? 'Edit' : 'Configure'}</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty-state">Failed to load salary overview: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function onSalaryFilterChange() {
+      state.salaryOrgFilter = document.getElementById('salaryOrgFilter').value;
+      loadSalaryPage();
+    }
+
+    let salaryBuilder = { employeeId: null, ctcAnnual: 0, effectiveDate: '', components: [], hasExisting: false };
+
+    async function openSalaryModal(employeeId) {
+      try {
+        const [structureData, employees] = await Promise.all([
+          api(`/api/salary-structures/${employeeId}`),
+          state.employees.length ? Promise.resolve({ items: state.employees }) : api('/api/employees'),
+        ]);
+        const employee = employees.items.find((e) => e.id === employeeId) || { name: 'Employee' };
+        salaryBuilder = {
+          employeeId,
+          employeeName: employee.name,
+          ctcAnnual: structureData.structure ? structureData.structure.ctc_annual : 0,
+          effectiveDate: structureData.structure ? structureData.structure.effective_date.substring(0, 10) : new Date().toISOString().substring(0, 10),
+          components: structureData.components && structureData.components.length
+            ? structureData.components.map((c) => ({ name: c.name, component_type: c.component_type, calculation_type: c.calculation_type, value: c.value, is_basic: c.is_basic }))
+            : [{ name: 'Basic Salary', component_type: 'earning', calculation_type: 'percent_of_ctc', value: 50, is_basic: true }],
+          hasExisting: !!structureData.structure,
+        };
+        renderSalaryModal();
+      } catch (err) {
+        showToast('Failed to load salary structure: ' + err.message, true);
+      }
+    }
+
+    function renderSalaryModal() {
+      const computed = computeSalaryClient(salaryBuilder.ctcAnnual, salaryBuilder.components);
+      openModal(`
+        <div class="modal-header">
+          <h3>Salary Structure — ${escapeHtml(salaryBuilder.employeeName)}</h3>
+          <button onclick="closeModal()">&times;</button>
+        </div>
+        <div class="form-error" id="salaryFormError"></div>
+        <div class="field-row">
+          <div class="field">
+            <label>CTC (Annual, ₹)</label>
+            <input type="number" id="salaryCtc" min="0" step="1000" value="${salaryBuilder.ctcAnnual}" oninput="onSalaryFieldChange()">
+          </div>
+          <div class="field">
+            <label>Effective Date</label>
+            <input type="date" id="salaryEffectiveDate" value="${salaryBuilder.effectiveDate}">
+          </div>
+        </div>
+
+        <table class="comp-table">
+          <thead>
+            <tr>
+              <th class="name-col">Component</th>
+              <th>Type</th>
+              <th>Calculation</th>
+              <th class="num-col">Value</th>
+              <th>Basic?</th>
+              <th class="computed-col">Monthly</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="compRows">
+            ${salaryBuilder.components.map((c, i) => renderCompRow(c, i, computed.components[i])).join('')}
+          </tbody>
+        </table>
+        <button class="secondary" style="margin-top:10px;" onclick="addCompRow()">+ Add Component</button>
+
+        <div class="summary-grid">
+          <div class="box"><div class="value">${formatMoney(computed.grossMonthly)}</div><div class="label">Gross Monthly</div></div>
+          <div class="box"><div class="value">${formatMoney(computed.totalDeductionsMonthly)}</div><div class="label">Deductions Monthly</div></div>
+          <div class="box net"><div class="value">${formatMoney(computed.netMonthly)}</div><div class="label">Net Monthly</div></div>
+          <div class="box net"><div class="value">${formatMoney(computed.netAnnual)}</div><div class="label">Net Annual</div></div>
+        </div>
+
+        <div class="modal-actions" style="justify-content: space-between;">
+          <div>${salaryBuilder.hasExisting ? `<button class="icon-btn delete" onclick="deleteSalaryStructure()">Delete Structure</button>` : ''}</div>
+          <div style="display:flex; gap:10px;">
+            <button class="secondary" onclick="closeModal()">Cancel</button>
+            <button class="primary" onclick="saveSalaryStructure()">Save</button>
+          </div>
+        </div>
+      `, true);
+    }
+
+    function renderCompRow(c, i, computedRow) {
+      const typeSelect = `
+        <select onchange="updateCompField(${i}, 'component_type', this.value)">
+          <option value="earning" ${c.component_type === 'earning' ? 'selected' : ''}>Earning</option>
+          <option value="deduction" ${c.component_type === 'deduction' ? 'selected' : ''}>Deduction</option>
+        </select>`;
+      const calcSelect = `
+        <select onchange="updateCompField(${i}, 'calculation_type', this.value)">
+          ${CALC_TYPES.map((t) => `<option value="${t.value}" ${c.calculation_type === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+        </select>`;
+      return `
+        <tr class="type-${c.component_type}">
+          <td class="name-col"><input type="text" value="${escapeHtml(c.name)}" oninput="updateCompField(${i}, 'name', this.value)"></td>
+          <td>${typeSelect}</td>
+          <td>${calcSelect}</td>
+          <td class="num-col"><input type="number" step="0.01" value="${c.value}" oninput="updateCompField(${i}, 'value', this.value)"></td>
+          <td style="text-align:center;"><input type="checkbox" ${c.is_basic ? 'checked' : ''} ${c.component_type !== 'earning' ? 'disabled' : ''} onchange="setBasicComponent(${i}, this.checked)"></td>
+          <td class="computed-col">${formatMoney(computedRow ? computedRow.computedMonthly : 0)}</td>
+          <td><button class="icon-btn delete" onclick="removeCompRow(${i})">✕</button></td>
+        </tr>
+      `;
+    }
+
+    function onSalaryFieldChange() {
+      salaryBuilder.ctcAnnual = Number(document.getElementById('salaryCtc').value) || 0;
+      renderSalaryModal();
+    }
+
+    function updateCompField(index, field, value) {
+      salaryBuilder.ctcAnnual = Number(document.getElementById('salaryCtc').value) || 0;
+      const comp = salaryBuilder.components[index];
+      if (field === 'value') comp.value = Number(value) || 0;
+      else comp[field] = value;
+      if (field === 'component_type' && value !== 'earning') comp.is_basic = false;
+      renderSalaryModal();
+    }
+
+    function setBasicComponent(index, checked) {
+      salaryBuilder.components.forEach((c, i) => { c.is_basic = checked && i === index; });
+      renderSalaryModal();
+    }
+
+    function addCompRow() {
+      salaryBuilder.ctcAnnual = Number(document.getElementById('salaryCtc').value) || 0;
+      salaryBuilder.components.push({ name: '', component_type: 'earning', calculation_type: 'fixed', value: 0, is_basic: false });
+      renderSalaryModal();
+    }
+
+    function removeCompRow(index) {
+      salaryBuilder.ctcAnnual = Number(document.getElementById('salaryCtc').value) || 0;
+      salaryBuilder.components.splice(index, 1);
+      renderSalaryModal();
+    }
+
+    async function saveSalaryStructure() {
+      const errorEl = document.getElementById('salaryFormError');
+      const ctc_annual = Number(document.getElementById('salaryCtc').value) || 0;
+      const effective_date = document.getElementById('salaryEffectiveDate').value;
+      if (ctc_annual <= 0) { errorEl.textContent = 'CTC must be greater than 0.'; return; }
+      if (!salaryBuilder.components.length) { errorEl.textContent = 'Add at least one component.'; return; }
+      if (salaryBuilder.components.some((c) => !c.name.trim())) { errorEl.textContent = 'Every component needs a name.'; return; }
+      try {
+        await api(`/api/salary-structures/${salaryBuilder.employeeId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ctc_annual, effective_date, components: salaryBuilder.components }),
+        });
+        closeModal();
+        showToast('Salary structure saved.');
+        loadSalaryPage();
+      } catch (err) {
+        errorEl.textContent = err.message;
+      }
+    }
+
+    async function deleteSalaryStructure() {
+      if (!(await confirmDelete('Delete this salary structure?'))) return;
+      try {
+        await api(`/api/salary-structures/${salaryBuilder.employeeId}`, { method: 'DELETE' });
+        closeModal();
+        showToast('Salary structure deleted.');
+        loadSalaryPage();
+      } catch (err) {
+        showToast('Failed to delete: ' + err.message, true);
+      }
+    }
+
+    // ---------- init ----------
+
+    loadDashboard();
+  </script>
+</body>
+</html>
